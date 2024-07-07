@@ -1,6 +1,9 @@
 import time
 from datetime import timedelta, datetime
 from random import randint
+
+import requests.exceptions
+
 from asciiconverter import converter
 
 from flipdot.framebuf import FrameBuffer
@@ -40,9 +43,7 @@ class Furvester:
               f"to {self.achievementtimermax/ppm*60:0.0f} seconds.")
 
     def get_leaders(self, place: int = 0, limit: int = 3) -> tuple[str, int]:
-        response = self.session.get(URL_LEADS + "?limit=" + str(limit))
-        result = response.json()
-        data = result.get("data")
+        data = self._get_data(URL_LEADS + "?limit=" + str(limit))
         if data:
             try:
                 entry = data[place]
@@ -59,13 +60,22 @@ class Furvester:
         return "N/A", 0
 
     def get_stats(self, stat: str) -> int:
-        response = self.session.get(URL_STATS)
-        result = response.json()
-        data = result.get("data")
+        data = self._get_data(URL_STATS)
         if data:
             return data.get(stat)
         else:
             return 0
+
+    def _get_data(self, url: str) -> dict | None:
+        try:
+            response = self.session.get(url, timeout=1)
+            if response.status_code == 200:
+                result = response.json()
+                data = result.get("data")
+                return data
+        except requests.exceptions.RequestException:
+            pass
+        return None
 
     def screen(self):
         if self.pageNextTime < time.time():
