@@ -10,11 +10,18 @@ from flipdot.framebuf import FrameBuffer
 import flipdot
 from requests_cache import CachedSession
 
-URL_LEADS = "https://convention.api.furvester.org/game/leaderboard"
-URL_STATS = "https://convention.api.furvester.org/game/bloop-statistics"
-ACHIEVEMENT = "2764518326123855"
+# URL_LEADS = "https://apis.furvester.org/game/leaderboard"
+# URL_STATS = "https://apis.furvester.org/game/bloop-statistics"
+URL_LEADS = "https://kadsen.de/leaderboard.json"
+URL_STATS = "https://kadsen.de/bloop-statistics.json"
 
-NEW_YEAR = datetime(2024,1,1,0,0,0)
+try:
+    with open("achievement.txt", "r") as f:
+        achievementcode = f.readline().strip()
+except FileNotFoundError:
+    achievementcode = ""
+
+NEW_YEAR = datetime(2025,1,1,0,0,0)
 
 class Furvester:
     def __init__(self, display: "flipdot.FlipDot"):
@@ -27,6 +34,7 @@ class Furvester:
         self.pageWaitTime = 5
         self.pageNextTime = 0
         self.page = 0
+        self.identities = {}
         self.achievementtimermin = 50
         self.achievementtimermax = 100
         self.achievementtimer = randint(self.achievementtimermin, self.achievementtimermax)
@@ -39,28 +47,32 @@ class Furvester:
         ppm = 60 / seconds * len(pages)
         print(f"Displaying {len(pages)} pages in {seconds:0.1f} seconds. "
               f"That is ~{ppm:0.1f} pages per minute")
-        print(f"The achievement-code will be visible every {self.achievementtimermin/ppm*60:0.0f} "
+        print(f"The achievement-code ({achievementcode}) will be visible every {self.achievementtimermin/ppm*60:0.0f} "
               f"to {self.achievementtimermax/ppm*60:0.0f} seconds.")
 
     def get_leaders(self, place: int = 0, limit: int = 3) -> tuple[str, int]:
-        data = self._get_data(URL_LEADS + "?limit=" + str(limit))
+        result = self._get_data(URL_LEADS + "?page[size]=" + str(limit))
+        data = result.get("data")
+        included = result.get("included")
+        self.parse_included(included)
         if data:
             try:
                 entry = data[place]
             except IndexError:
                 entry = None
             if entry is not None:
-                identity = entry.get("identity")
+                identity = entry.get("relationships").get("identity").get("id")
                 if identity:
-                    name = converter(identity.get("nickname"))
+                    name = self.identities[identity]
                 else:
                     name = "Anonymous"
-                points = entry.get("points")
+                points = entry.get("attributes").get("points")
                 return name, points
         return "N/A", 0
 
     def get_stats(self, stat: str) -> int:
-        data = self._get_data(URL_STATS)
+        result = self._get_data(URL_STATS)
+        data = result.get("meta")
         if data:
             return data.get(stat)
         else:
@@ -71,11 +83,14 @@ class Furvester:
             response = self.session.get(url, timeout=1)
             if response.status_code == 200:
                 result = response.json()
-                data = result.get("data")
-                return data
+                return result
         except requests.exceptions.RequestException:
             pass
         return None
+
+    def parse_included(self, included) -> None:
+        for entry in included:
+            self.identities[entry.get("id")] = converter(entry.get("attributes").get("nickname"))
 
     def screen(self):
         if self.pageNextTime < time.time():
@@ -115,7 +130,7 @@ class Furvester:
             (f"Last hour:", 1),
             (f"{self.get_stats('bloopsLastHour')} Boops", 2),
             (" ", 0),
-            (f"Dragon = PQRS", .2),
+            (f"Hybrid = TUV", .2),
             (" ", 0),
             (time.strftime("%a %d. %b %H:%M"), 5),
             (" ", 0),
@@ -129,9 +144,10 @@ class Furvester:
         return pages
 
     def achievementcode(self):
-        buffer = FrameBuffer(self.display.width, self.display.height)
-        buffer.copy_buffer(self.display, 0, 0)
-        self.display.text(ACHIEVEMENT)
-        self.display.copy_buffer(buffer, 0, 0)
-        self.display.show()
+        if achievementcode != "":
+            buffer = FrameBuffer(self.display.width, self.display.height)
+            buffer.copy_buffer(self.display, 0, 0)
+            self.display.text(achievementcode)
+            self.display.copy_buffer(buffer, 0, 0)
+            self.display.show()
 
