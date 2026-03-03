@@ -6,7 +6,7 @@ from .fonts import Font
 from . import GPIO
 from furvester import Furvester
 
-DEADPIXEL = (45,5)
+DEADPIXEL = (45,5) # will try to exclude one dead pixel from the display by moving the image 1px left or right
 
 class FlipDot(FrameBuffer):
     def __init__(self, height: int = 7, width: int = 84, panels: int = 3, upside_down: bool = True) -> None:
