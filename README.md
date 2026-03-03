@@ -1,3 +1,9 @@
-Software for my self-developed FlipDot display controller
+### Software for my self-developed FlipDot display controller
 
-todo: add more text
+This code was written, expanded, rewritten and expanded more over the years.
+It was originally written in Micropython and then translated to Python for the Raspberry Pi.
+This also means that the code is not as optimized as it should be…
+If you mind that, write your own ;) 
+
+Also keep in mind that this was written for my very specific use cases so you might not be able 
+to use it without modifications. 
