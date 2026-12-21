@@ -49,8 +49,8 @@ class Light:
                 raise ValueError("Brightness needs to be between 0.0 and 1.0")
             self.lastbrightness = brightness
             self.set_color(self.red, self.green, self.blue)
-            if self.lastbrightness > 0.0:
-                self.on = True
+            if self.lastbrightness > 0.0 and not self.on:
+                self.switch_on()
         return self.lastbrightness
 
     def percent(self, brightness: float) -> float:

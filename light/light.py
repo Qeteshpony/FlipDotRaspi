@@ -2,7 +2,7 @@ from i2c_light_rgb import Light
 import paho.mqtt.client as mqtt
 import json
 import uuid
-import socket
+# import socket
 import signal
 import sys
 import logging
@@ -18,8 +18,8 @@ MQTT_BRIGHTNESS_STATE_TOPIC_UV = "flipdot/state/brightness"
 MQTT_LWT_TOPIC = "flipdot/LWT"
 MQTT_DISCOVERY_TOPIC = "homeassistant/light/flipdot/config"
 
-SOCKET_ADDRESS = "127.0.0.1"
-SOCKET_PORT = 1254
+# SOCKET_ADDRESS = "127.0.0.1"
+# SOCKET_PORT = 1254
 
 START_BRIGHTNESS = 0.3
 
@@ -35,8 +35,8 @@ def mqtt_connect(_client, _userdata, _flags, rc):
 
 
 def mqtt_message(_client: mqtt, _userdata, msg: mqtt.MQTTMessage):
-    logger.info("MQTT: " + msg.topic + "=" + msg.payload.decode())
-    message = msg.payload.decode()
+    message = msg.payload.decode(errors="replace")
+    logger.info("MQTT: " + msg.topic + "=" + message)
     parse_message(message)
 
 
@@ -45,12 +45,16 @@ def parse_message(message: str) -> None:
         light.switch_on()
     elif message.lower() == "off":
         light.switch_off()
-    elif message.isnumeric():
-        newbrightness = int(message)
-        if 0 <= newbrightness <= 255:
-            light.brightness(newbrightness / 255)
+    else:
+        try:
+            newbrightness = int(message)
+        except ValueError:
+            logger.error("Unknown command: " + message)
         else:
-            logger.error("Invalid Brightness Value", newbrightness)
+            if 0 <= newbrightness <= 255:
+                light.brightness(newbrightness / 255)
+            else:
+                logger.error("Invalid Brightness Value: " + message)
     publish_state()
 
 
@@ -95,7 +99,7 @@ def publish_state() -> None:
 def cleanup(_sig=None, _frame=None) -> None:
     logger.info("Cleaning up")
     client.loop_stop()
-    server.close()
+    # server.close()
     light.switch_off()
     sys.exit(0)
 
@@ -103,13 +107,15 @@ def cleanup(_sig=None, _frame=None) -> None:
 def loop() -> None:
     try:
         while True:
-            conn, addr = server.accept()
-            data = conn.recv(32)
-            socketmessage = data.decode()
-            logger.info("Socket: " + socketmessage)
-            parse_message(socketmessage)
-            conn.send(str(int(light.brightness() * 255)).encode() if light.on else "0".encode())
-            conn.close()
+            signal.pause()  # everything happens in the mqtt thread. Remove this when using the socket
+            # Before using this again: a silent client blocks it forever and a connection reset crashes it
+            # conn, addr = server.accept()
+            # data = conn.recv(32)
+            # socketmessage = data.decode()
+            # logger.info("Socket: " + socketmessage)
+            # parse_message(socketmessage)
+            # conn.send(str(int(light.brightness() * 255)).encode() if light.on else "0".encode())
+            # conn.close()
     except KeyboardInterrupt:
         pass
 
@@ -149,11 +155,11 @@ if __name__ == "__main__":
     client.loop_start()
 
     # initialize the socket for receiving local commands
-    logger.info("Setting up socket")
-    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # reuse socket address in case of script crash/restart
-    server.bind((SOCKET_ADDRESS, SOCKET_PORT))
-    server.listen(5)
+    # logger.info("Setting up socket")
+    # server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # reuse socket address in case of script crash/restart
+    # server.bind((SOCKET_ADDRESS, SOCKET_PORT))
+    # server.listen(5)
 
     # start the loop
     loop()
