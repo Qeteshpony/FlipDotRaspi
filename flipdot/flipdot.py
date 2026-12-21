@@ -196,7 +196,7 @@ class FlipDot(FrameBuffer):
         """
         self._avoid_dead_pixel()
         if transition_time is not None:
-            diff = self.diff(self.lastBuffer)
+            diff = max(1, self.diff(self.lastBuffer))  # avoid division by zero if nothing changed
             if sleep_between_pixels is None or transition_time / diff > sleep_between_pixels:
                 sleep_between_pixels = transition_time / diff
         elif sleep_between_pixels is None:

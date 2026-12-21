@@ -78,7 +78,7 @@ class Server(socket.socket):
     def conn_send(self, data: str) -> None:
         try:
             self.conn.send(data.encode())
-        except BrokenPipeError:
+        except OSError:  # client is gone or does not read
             pass
     
     def accept_http(self) -> bool:
@@ -88,31 +88,30 @@ class Server(socket.socket):
         except OSError:
             return False
         # print("Connection from ", str(addr))
+        self.conn.settimeout(0.5)  # the display stands still while we wait for the client
 
-        # split headers and body
+        # split and parse the request
         raw = None
         try:
             raw = self.conn.recv(4096).decode()
             rawheaders, body = raw.split("\r\n\r\n", 1)
-        except ValueError as e:
-            print("Exception while unpacking the data:", repr(e))
+            rawheaders = rawheaders.split("\r\n")
+            request = rawheaders.pop(0).split(" ")  # first line always contains the method, uri and HTTP version
+            headers = {}
+            for header in rawheaders:  # rest of the header block gets parsed into dictionary
+                header = header.split(":", 1)
+                headers[header[0].strip()] = header[1].strip()
+
+            # get method and uri
+            method = request[0]
+            uri = request[1].split("/")
+        except (ValueError, IndexError, OSError) as e:
+            print("Exception while receiving the request:", repr(e))
             print(raw)
             self.conn.close()
             return False
         finally:
             del raw
-
-        # parse headers
-        rawheaders = rawheaders.split("\r\n")
-        request = rawheaders.pop(0).split(" ")  # first line always contains the method, uri and HTTP version
-        headers = {}
-        for header in rawheaders:  # rest of the header block gets parsed into dictionary
-            header = header.split(":", 1)
-            headers[header[0].strip()] = header[1].strip()
-
-        # get method and uri
-        method = request[0]
-        uri = request[1].split("/")
         # print(f"Parsed Request: {method}, {uri}, {body}")
 
         # a lot can go wrong. catch everything so the server doesnt stop working...
@@ -211,12 +210,20 @@ class Server(socket.socket):
                 answer[command] = self.display.mode
             elif command == "text":
                 if type(params) == dict:
+                    # invalid values would crash the display later on
+                    if params.get("font") and params.get("font") not in list(self.display.fonts):
+                        answer[command] = "Unknown font"
+                        continue
+                    if params.get("align") and params.get("align") not in ["left", "center", "right"]:
+                        answer[command] = "align must be left, center or right"
+                        continue
                     if params.get("font"):
                         self.display.font = params.get("font")
                     if params.get("align"):
                         self.display.align = params.get("align")
                     if params.get("text") is not None:
-                        self.display.lastText = params.get("text")
+                        # more characters than pixels never fit
+                        self.display.lastText = str(params.get("text"))[:self.display.width]
                     self.display.text(self.display.lastText)
                 answer[command] = {"text": self.display.lastText,
                                    "align": self.display.align,
