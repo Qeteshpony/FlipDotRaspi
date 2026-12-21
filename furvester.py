@@ -4,7 +4,7 @@ from random import randint
 from asciiconverter import converter
 from flipdot.framebuf import FrameBuffer
 import flipdot
-from furvester_api import FurvesterApi
+from furvester_client import FurvesterClient
 
 try:
     with open("achievement.txt", "r") as f:
@@ -22,11 +22,11 @@ class Furvester:
         self.achievementtimermin = 50
         self.achievementtimermax = 100
         self.achievementtimer = randint(self.achievementtimermin, self.achievementtimermax)
-        self.api = FurvesterApi()
+        self.api = FurvesterClient()
+        self.statisticsprinted = False
 
-        # calculate statistics
+    def print_statistics(self, pages):
         seconds = 0.0
-        pages = self.get_pages()
         for page in pages:
             seconds += page[1]
         ppm = 60 / seconds * len(pages)
@@ -37,7 +37,13 @@ class Furvester:
 
     def screen(self):
         if self.pageNextTime < time.time():
+            self.api.poll()
             pages = self.get_pages()
+            if self.page >= len(pages):  # the number of pages can change at any time
+                self.page = 0
+            if not self.statisticsprinted and self.api.leaders and self.api.boops:
+                self.statisticsprinted = True
+                self.print_statistics(pages)
             self.achievementtimer -= 1
             if self.achievementtimer == 0:
                 self.achievementtimer = randint(self.achievementtimermin, self.achievementtimermax)
@@ -51,28 +57,34 @@ class Furvester:
                 self.page = 0
 
     def get_pages(self):
-        pages = [
-            ("1st Place:", 1),
-            (f"{converter(self.api.get_leader(1)['name'])}", 2),
-            (f"{self.api.get_leader(1)['points']} Points", 2),
-            (" ", 0),
-            ("2nd Place:", 1),
-            (f"{converter(self.api.get_leader(2)['name'])}", 2),
-            (f"{self.api.get_leader(2)['points']} Points", 2),
-            (" ", 0),
-            ("3rd Place:", 1),
-            (f"{converter(self.api.get_leader(3)['name'])}", 2),
-            (f"{self.api.get_leader(3)['points']} Points", 2),
-            (" ", 0),
-            (f"Total:", 1),
-            (f"{self.api.get_stats('totalBloops')} Boops", 2),
-            (" ", 0),
-            (f"Last 24 hours:", 1),
-            (f"{self.api.get_stats('bloopsLast24Hours')} Boops", 2),
-            (" ", 0),
-            (f"Last hour:", 1),
-            (f"{self.api.get_stats('bloopsLastHour')} Boops", 2),
-            (" ", 0),
+        if self.api.network_lost():
+            return [
+                ("Network lost", 3),
+                ("Call Qetesh", 3),
+            ]
+
+        pages = []
+        if self.api.leaders:
+            for place, leader in zip(("1st", "2nd", "3rd"), self.api.leaders):
+                pages += [
+                    (f"{place} Place:", 1),
+                    (f"{converter(leader['name'])}", 2),
+                    (f"{leader['points']} Points", 2),
+                    (" ", 0),
+                ]
+        if self.api.boops:
+            pages += [
+                (f"Total:", 1),
+                (f"{self.api.boops['totalBloops']} Boops", 2),
+                (" ", 0),
+                (f"Last 24 hours:", 1),
+                (f"{self.api.boops['bloopsLast24Hours']} Boops", 2),
+                (" ", 0),
+                (f"Last hour:", 1),
+                (f"{self.api.boops['bloopsLastHour']} Boops", 2),
+                (" ", 0),
+            ]
+        pages += [
             (f"Aquatic = MNO", 1),
             (" ", 0),
             (time.strftime("%a %d. %b %H:%M"), 5),

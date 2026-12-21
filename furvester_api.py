@@ -1,8 +1,17 @@
-"""Access to the Furvester game leaderboard API and the Bloop statistics endpoint."""
+"""
+Access to the Furvester game leaderboard API and the Bloop statistics endpoint.
 
+Run as a script, this is the worker process started by FurvesterClient: it fetches the data periodically and
+writes one line of JSON per update to stdout. Error messages go to stderr.
+"""
+
+import json
+import os
+import sys
+import time
 from typing import Any
 
-import requests_cache
+import requests
 
 
 class FurvesterApi:
@@ -11,12 +20,7 @@ class FurvesterApi:
 
     def __init__(self, timeout: float = 10) -> None:
         self.timeout = timeout
-        # Every request goes to the server (refresh=True). The cache is only used if the server fails,
-        # for responses up to expire_after + stale_if_error seconds old.
-        self.session = requests_cache.CachedSession(
-            backend="memory",
-            expire_after=10,
-            stale_if_error=3600)
+        self.session = requests.Session()
         self.session.headers["User-Agent"] = f"flipdot-display/1.0 (by Qetesh); {self.session.headers['User-Agent']}"
 
     def _get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
@@ -33,29 +37,46 @@ class FurvesterApi:
             for rank, player in enumerate(response["data"], start=1)
         ]
 
-    def get_leader(self, rank: int) -> dict[str, Any]:
-        """Return {"name", "points"} for the given rank (1 = best), or name "Nobody" with 0 points if the rank is not occupied."""
-        leaderboard = self.get_leaderboard()
-        if not 1 <= rank <= len(leaderboard):
-            return {"name": "Nobody", "points": 0}
-        return {"name": leaderboard[rank - 1]["name"], "points": leaderboard[rank - 1]["points"]}
+    def get_leaders(self) -> list[dict[str, Any]]:
+        """Return {"name", "points"} for the first three ranks. Missing names and unoccupied ranks become "Nobody"."""
+        leaders = [
+            {"name": str(player["name"] or "Nobody"), "points": player["points"]}
+            for player in self.get_leaderboard()[:3]
+        ]
+        while len(leaders) < 3:
+            leaders.append({"name": "Nobody", "points": 0})
+        return leaders
 
     def get_statistics(self) -> dict[str, Any]:
         """Return the Bloop statistics as dict (createdAt, clients, global)."""
         return self._get_json(self.STATISTICS_URL)
 
-    def get_stats(self, stat: str) -> Any:
-        """Return one global statistic: totalBloops, bloopsLastHour, bloopsLast24Hours or bloopsPerDay."""
-        return self.get_statistics()["global"][stat]
+    def get_boops(self) -> dict[str, Any]:
+        """Return the global statistics shown on the display."""
+        stats = self.get_statistics()["global"]
+        return {name: stats[name] for name in ("totalBloops", "bloopsLast24Hours", "bloopsLastHour")}
 
-    def get_hourly_stats(self) -> list[int]:
-        """Return the bloops per hour as list of 24 values."""
-        return self.get_stats("bloopsPerHour")
+    def get_update(self) -> dict[str, Any]:
+        """
+        Fetch everything the display needs. Never raises, data that could not be fetched is left out.
+        "online" is True if at least one server answered, even if the answer was not usable.
+        """
+        update = {"online": False}
+        for key, fetch in (("leaders", self.get_leaders), ("boops", self.get_boops)):
+            try:
+                update[key] = fetch()
+                update["online"] = True
+            except (requests.ConnectionError, requests.Timeout) as e:
+                print(f"Furvester API not reachable ({key}): {e!r}", file=sys.stderr)
+            except Exception as e:
+                update["online"] = True
+                print(f"Furvester API error ({key}): {e!r}", file=sys.stderr)
+        return update
 
 
 if __name__ == "__main__":
+    os.nice(10)  # the display process always goes first
     api = FurvesterApi()
-    print("Leader 1:", api.get_leader(1))
-    for name in ("totalBloops", "bloopsLastHour", "bloopsLast24Hours", "bloopsPerDay"):
-        print(f"{name}: {api.get_stats(name)}")
-    print("bloopsPerHour:", api.get_hourly_stats())
+    while True:
+        print(json.dumps(api.get_update()), flush=True)
+        time.sleep(30)
