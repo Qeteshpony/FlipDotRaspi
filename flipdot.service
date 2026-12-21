@@ -10,6 +10,9 @@ ExecStart=/home/qetesh/.virtualenvs/FlipDotRaspi3.11/bin/python /home/qetesh/fli
 WorkingDirectory=/home/qetesh/flipdot
 Restart=on-failure
 RestartSec=5s
+# never interrupt a coil pulse for normal processes. The worker processes do not inherit this
+CPUSchedulingPolicy=fifo
+CPUSchedulingResetOnFork=true
 RuntimeDirectory=flipdot
 RuntimeDirectoryPreserve=no
 User=flipdot
