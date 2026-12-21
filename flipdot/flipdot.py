@@ -111,28 +111,6 @@ class FlipDot(FrameBuffer):
 
         self.lastText = text
 
-    def ticker(self, text: str, font=None) -> None:
-        """
-        Display text in newsticker style, slowly running it over the display
-        :param text:
-        Text to display
-        :param font:
-        font to be used
-        """
-        if font is None:
-            font = self.font
-        textbuf, width, height = self.fonts[font].text(text)
-        self.clear()
-        self.show()
-        step = 0
-        for i in range(self.width + width):
-            pos_x = self.width - step
-            # self.fill(0)
-            self.copy_buffer(textbuf, pos_x, 0)
-            self.show()
-            # time.sleep(0.1 / speed)
-            step += 1
-
     def show(self, keyframe: bool = False, slow: bool = False, avoid_dead: bool = True) -> None:
         """
         draw the whole framebuffer to the display
@@ -201,11 +179,11 @@ class FlipDot(FrameBuffer):
                 sleep_between_pixels = transition_time / diff
         elif sleep_between_pixels is None:
             sleep_between_pixels = 0.01
-        pixels = list(range(82 * 7))
+        pixels = list(range(self.width * self.height))
         random.shuffle(pixels)
         for pixel in pixels:
-            x = pixel % 82
-            y = pixel % 7
+            x = pixel % self.width
+            y = pixel // self.width
             if self.get_pixel(x, y) != self.lastBuffer.get_pixel(x, y):
                 self.flip(x, y, self.get_pixel(x, y))  # flip it
                 time.sleep(sleep_between_pixels)
