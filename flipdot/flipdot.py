@@ -364,13 +364,17 @@ class FlipDot(FrameBuffer):
 
     def _pulse(self, panel: int) -> None:
         # pulse ENABLE pin of <panel> for <pulsetime> µs
-        (self.pins["EN0"], self.pins["EN1"], self.pins["EN2"], self.pins["EN3"])[panel].on()
-        # time.sleep(self.pulsetime / 1000000)
-        # replace sleep with a timestamp controlled loop since that is way more accurate
-        timestamp = time.time_ns() + self.pulsetime * 1000
-        while timestamp > time.time_ns():
-            pass
-        (self.pins["EN0"], self.pins["EN1"], self.pins["EN2"], self.pins["EN3"])[panel].off()
+        enable = (self.pins["EN0"], self.pins["EN1"], self.pins["EN2"], self.pins["EN3"])[panel]
+        try:
+            enable.on()
+            # time.sleep(self.pulsetime / 1000000)
+            # replace sleep with a timestamp controlled loop since that is way more accurate
+            # use the monotonic clock: if the system time gets set back during a pulse, the coil would stay powered
+            timestamp = time.monotonic_ns() + self.pulsetime * 1000
+            while timestamp > time.monotonic_ns():
+                pass
+        finally:  # never leave the coil powered, no matter what happens
+            enable.off()
 
     def _init_pins(self) -> None:
         # Initialize all needed GPIO pins

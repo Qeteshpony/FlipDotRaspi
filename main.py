@@ -15,8 +15,9 @@ def stop(_sig=None, _frame=None):
     running = False
 
 
-# catch termination signal and quit gracefully
+# catch termination signal and Ctrl+C and quit gracefully, but never in the middle of a pulse
 signal.signal(signal.SIGTERM, stop)
+signal.signal(signal.SIGINT, stop)
 
 running = True
 
@@ -33,21 +34,17 @@ mqtt = Client()
 display.mode = "dayclock"
 
 if __name__ == "__main__":
-    try:
-        starttime = time.time()
-        lastwrite = 0
-        while running:
-            server.accept_http()
-            display.loop(standby=mqtt.get_standby())
-            time.sleep(.01)
-            if lastwrite + 10 <= time.time():
-                lastwrite = time.time()
-                if os.path.isdir("/run/flipdot"):
-                    with open("/run/flipdot/timestamp", "w") as f:
-                        f.write(time.strftime("%Y-%m-%d %H:%M:%S"))
-
-    except KeyboardInterrupt:
-        pass
+    starttime = time.time()
+    lastwrite = 0
+    while running:
+        server.accept_http()
+        display.loop(standby=mqtt.get_standby())
+        time.sleep(.01)
+        if lastwrite + 10 <= time.time():
+            lastwrite = time.time()
+            if os.path.isdir("/run/flipdot"):
+                with open("/run/flipdot/timestamp", "w") as f:
+                    f.write(time.strftime("%Y-%m-%d %H:%M:%S"))
 
     print("Shutting down.")
     display.stop()
