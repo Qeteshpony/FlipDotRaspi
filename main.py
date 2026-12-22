@@ -5,7 +5,7 @@ print(sys.prefix, sys.base_prefix)
 import time
 import flipdot
 from server import Server
-# from getip import get_ip
+from getip import get_ip
 from mqtt import Client
 import signal
 
@@ -23,6 +23,15 @@ running = True
 
 # initialize display
 display = flipdot.FlipDot()
+
+# wait for the network
+starttime = time.monotonic()
+while running and get_ip() == "127.0.0.1":
+    text = "Booting..." if time.monotonic() - starttime < 60 else "No Network"
+    if text != display.lastText:
+        display.text(text)
+    time.sleep(1)
+
 # initialize webserver
 server = Server(display)
 # start mqtt client
