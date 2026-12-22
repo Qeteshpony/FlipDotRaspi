@@ -5,6 +5,7 @@ import flipdot
 import traceback
 
 import flipdot.flipdot
+from asciiconverter import converter
 
 
 class Server(socket.socket):
@@ -223,7 +224,7 @@ class Server(socket.socket):
                         self.display.align = params.get("align")
                     if params.get("text") is not None:
                         # more characters than pixels never fit
-                        self.display.lastText = str(params.get("text"))[:self.display.width]
+                        self.display.lastText = converter(str(params.get("text")))[:self.display.width]
                     self.display.text(self.display.lastText)
                 answer[command] = {"text": self.display.lastText,
                                    "align": self.display.align,
