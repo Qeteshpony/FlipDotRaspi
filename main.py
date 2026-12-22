@@ -37,9 +37,9 @@ server = Server(display)
 # start mqtt client
 mqtt = Client()
 
-# display.text("IP: "+get_ip())
-# time.sleep(2)
-# display.clear()
+display.text("IP: "+get_ip())
+time.sleep(2)
+display.clear()
 display.mode = "dayclock"
 
 if __name__ == "__main__":
