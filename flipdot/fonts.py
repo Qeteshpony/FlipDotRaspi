@@ -1,9 +1,13 @@
 """
-The fonts in this package were hand drawn by Qetesh and contain all glyphs from the default ascii table (32-126)
-and some extra chars.
+The basic glyphs in this font were hand drawn by Qetesh: the default ascii table (32-126), the german umlauts, the
+lowercase greek letters and a few symbols. The uppercase greek letters, all other accented and special latin letters,
+the emojis and the katakana were drawn by Claude (Anthropic).
 
 Any resemblance of existing fonts is by pure accident and most likely because of the limited space within 5 by 7
-pixels. Each byte represents one column within the glyph with the LSB being the top pixel.
+pixels. The exception are the katakana, which are loosely based on the character set of the HD44780 display controller.
+
+Each byte represents one column within the glyph with the LSB being the top pixel. Most glyphs are up to 5 pixels
+wide, some emojis and katakana are wider and break the grid in monospaced usage.
 All glyphs are left-aligned so they can be used for variable font width or centered for monospaced usage. This
 also saves a few bytes in memory since empty columns don't need to be saved.
 """
