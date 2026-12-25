@@ -5,6 +5,7 @@ from asciiconverter import converter
 from flipdot.framebuf import FrameBuffer
 import flipdot
 from furvester_client import FurvesterClient
+from redalert import RedAlert
 
 try:
     with open("achievement.txt", "r") as f:
@@ -23,6 +24,7 @@ class Furvester:
         self.achievementtimermax = 100
         self.achievementtimer = randint(self.achievementtimermin, self.achievementtimermax)
         self.api = FurvesterClient()
+        self.redalert = RedAlert(display)
         self.statisticsprinted = False
 
     def print_statistics(self, pages):
@@ -36,8 +38,11 @@ class Furvester:
               f"to {self.achievementtimermax/ppm*60:0.0f} seconds.")
 
     def screen(self):
+        self.api.poll()
+        if self.redalert.screen(self.api.network_lost()):
+            self.pageNextTime = 0  # continue with the normal pages right after the alert
+            return
         if self.pageNextTime < time.time():
-            self.api.poll()
             pages = self.get_pages()
             if self.page >= len(pages):  # the number of pages can change at any time
                 self.page = 0

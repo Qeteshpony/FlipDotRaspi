@@ -1,0 +1,29 @@
+# Copy this file to redalert.toml and enter the API key. Without redalert.toml there are no red alerts.
+# Everything except the key is optional, the values shown here are the defaults.
+
+api_key = ""
+
+# random time between two alerts
+min_interval_minutes = 15
+max_interval_minutes = 30
+
+# how long to wait for someone to push the button
+alert_seconds = 30
+alert_texts = ["! ! ! RED ALERT ! ! !", "PUSH THE BUTTON!"]
+
+# shown if the button is pushed without an alert, or if the API did not accept the activation
+no_alert_text = "No alert right now."
+failed_text = "Alert failed!"
+message_seconds = 3
+
+# Countdown in seconds for each box, 1 to 1800. The names are defined by the API.
+# Boxes missing in this list are never chosen.
+[boxes]
+canine = 180
+feline = 180
+dragon = 180
+vulpine = 180
+hybrid = 180
+avian = 180
+marsupial = 180
+aquatic = 180

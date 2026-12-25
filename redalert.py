@@ -1,0 +1,170 @@
+import math
+import os
+import random
+import subprocess
+import sys
+import time
+import tomllib
+from typing import Any
+
+from asciiconverter import converter
+from worker import Worker
+
+DEFAULTS = {
+    "min_interval_minutes": 15,
+    "max_interval_minutes": 30,
+    "alert_seconds": 30,
+    "alert_texts": ["! ! ! RED ALERT ! ! !", "PUSH THE BUTTON!"],
+    "no_alert_text": "No alert right now.",
+    "failed_text": "Alert failed!",
+    "message_seconds": 3,
+    "boxes": {
+        "canine": 180,
+        "feline": 180,
+        "dragon": 180,
+        "vulpine": 180,
+        "hybrid": 180,
+        "avian": 180,
+        "marsupial": 180,
+        "aquatic": 180,
+    },
+}
+
+COUNTDOWN = object()  # page showing the remaining time instead of a fixed text
+
+
+def load_config() -> dict[str, Any] | None:
+    """Return the settings from redalert.toml or None if there are no usable ones."""
+    try:
+        with open("redalert.toml", "rb") as f:
+            config = DEFAULTS | tomllib.load(f)
+        if not config.get("api_key"):
+            raise ValueError("api_key is missing")
+        if not 0 < config["min_interval_minutes"] <= config["max_interval_minutes"]:
+            raise ValueError("min_interval_minutes must be above 0 and not higher than max_interval_minutes")
+        if not config["alert_texts"] or not config["boxes"]:
+            raise ValueError("alert_texts and boxes must not be empty")
+        for box, seconds in config["boxes"].items():
+            if type(seconds) is not int or not 1 <= seconds <= 1800:
+                raise ValueError(f"the time for {box} must be a whole number from 1 to 1800")
+        return config
+    except FileNotFoundError:
+        print("redalert.toml not found. Red alerts are disabled.")
+    except (OSError, ValueError, TypeError) as e:
+        print(f"Red alerts are disabled, redalert.toml is not usable: {e}")
+    return None
+
+
+class RedAlert:
+    """
+    Interrupts the normal pages at random times and asks to push the red button. If someone does, a random box
+    gets activated and its name is shown together with a countdown.
+    """
+
+    def __init__(self, display: "flipdot.FlipDot") -> None:
+        self.display = display
+        self.config = load_config()
+        self.button = None
+        self.last_poll = 0.0
+        self.request = None
+        self.box = ""
+        self.state = "idle"
+        if self.config:
+            self._schedule()
+
+    def screen(self, network_lost: bool) -> bool:
+        """
+        Call this regularly. Returns False if there is nothing to show and the display can be used for something else.
+        """
+        if not self.config:
+            return False
+        self._update(network_lost)
+        if self.state == "idle":
+            return False
+        self._draw()
+        return True
+
+    def _update(self, network_lost: bool) -> None:
+        pressed = self._button_pressed()
+        now = time.monotonic()
+        if self.state == "idle":
+            if pressed:
+                self._show_message(self.config["no_alert_text"])
+            elif now >= self.next_alert and not network_lost:
+                print("Red alert started")
+                self._set_state("alert", self.config["alert_seconds"],
+                                [(converter(text), 2) for text in self.config["alert_texts"]])
+        elif self.state == "alert":
+            if pressed:
+                self._activate()
+            elif now >= self.end:
+                print("Red alert ended, nobody pushed the button")
+                self._schedule()
+                self.state = "idle"
+        elif self.state == "activating":
+            returncode = self.request.poll()
+            if returncode == 0:
+                print(f"Red alert activated: {self.box}")
+                self._set_state("countdown", self.config["boxes"][self.box],
+                                [(self.box.upper(), 2), (COUNTDOWN, 5)])
+            elif returncode is not None or now >= self.end:
+                self.request.kill()
+                self.request.wait()
+                print(f"Red alert activation failed: {self.box}")
+                self._schedule()
+                self._show_message(self.config["failed_text"])
+        elif now >= self.end:  # countdown or message
+            if self.state == "countdown":
+                self._schedule()
+            self.state = "idle"
+
+    def _button_pressed(self) -> bool:
+        if self.button is None:
+            self.button = Worker("button_worker.py")
+        pressed = bool(self.button.read_lines())
+        # ignore old button presses if the display was used for something else in the meantime
+        paused = time.monotonic() - self.last_poll > 10
+        self.last_poll = time.monotonic()
+        return pressed and not paused
+
+    def _schedule(self) -> None:
+        self.next_alert = time.monotonic() + 60 * random.uniform(
+            self.config["min_interval_minutes"], self.config["max_interval_minutes"])
+
+    def _activate(self) -> None:
+        # a separate process, see Worker for the reason
+        self.box, seconds = random.choice(list(self.config["boxes"].items()))
+        self.request = subprocess.Popen(
+            [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "redalert_api.py"),
+             self.box, str(seconds)],
+            env=os.environ | {"RED_ALERT_API_KEY": self.config["api_key"]}, stdin=subprocess.DEVNULL)
+        self._set_state("activating", 20, [("Activating...", 20)])
+
+    def _show_message(self, text: str) -> None:
+        self._set_state("message", self.config["message_seconds"], [(converter(text), 60)])
+
+    def _set_state(self, state: str, seconds: float, pages: list[tuple[Any, float]]) -> None:
+        self.state = state
+        self.end = time.monotonic() + seconds
+        self.pages = pages
+        self.page = -1
+        self.page_end = 0.0
+        self.text = None  # currently visible text
+
+    def _draw(self) -> None:
+        next_page = time.monotonic() >= self.page_end
+        if next_page:
+            self.page = (self.page + 1) % len(self.pages)
+        text, seconds = self.pages[self.page]
+        font = None
+        if text is COUNTDOWN:
+            remaining = max(0, math.ceil(self.end - time.monotonic()))
+            text = f"{remaining // 60:02}:{remaining % 60:02}"
+            font = "mono"  # keeps the digits in place
+        if text != self.text:
+            self.text = text
+            self.display.text(text, font=font, show=not next_page)
+            if next_page:
+                self.display.transition_scroll()
+        if next_page:
+            self.page_end = time.monotonic() + seconds
