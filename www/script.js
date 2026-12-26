@@ -228,7 +228,7 @@ const createControls = async () => {
             //else clearInterval(intervalid);
         });
         const label = document.createElement('label');
-        label.htmlFor = modes[i];
+        label.htmlFor = radio.id;
         label.innerText = modes[i];
         const br = document.createElement('br');
         modediv.appendChild(radio);
