@@ -99,10 +99,9 @@ class FlipDot(FrameBuffer):
 
         buf = self.fonts[font].text(text)
         if cutoff:
-            cuttext = text
+            cuttext = text[:self.width]  # more characters than pixels never fit
             while buf.width > self.width:
                 cuttext = cuttext[:-1]
-                print(text)
                 buf = self.fonts[font].text(cuttext + "...")
         self.copy_buffer(buf, self._x_align(buf.width, align), vpos)
 
