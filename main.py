@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-import sys
 import os
-print(sys.prefix, sys.base_prefix)
 import time
 import flipdot
 from server import Server
@@ -45,7 +43,6 @@ if display.furvester.config["enabled"]:  # furvester.toml overrides the mode set
     display.mode = "furvester"
 
 if __name__ == "__main__":
-    starttime = time.time()
     lastwrite = 0
     while running:
         server.accept_http()

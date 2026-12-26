@@ -27,7 +27,6 @@ class FlipDot(FrameBuffer):
         self.upside_down = upside_down
 
         self.pulsetime = 250  # length of enable pulse in µs - 250µs works reliable. Avoid too long!!!
-        self.powerTimeout = 2000  # how long to keep flipdot VS on after the last update (in ms)
         self.power = False  # state of flipdot VS
         self.mode = "dayclock"
         self.lastUpdate = time.time_ns()
@@ -287,7 +286,6 @@ class FlipDot(FrameBuffer):
         self.show()
         self._power_off()
         GPIO.cleanup()
-        del self
 
     def _power_on(self) -> None:
         # Enable Flip Dot VS if off right now

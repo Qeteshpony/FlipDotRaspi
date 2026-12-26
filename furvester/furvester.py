@@ -1,5 +1,5 @@
 import time
-from datetime import timedelta, datetime
+from datetime import datetime
 from random import randint
 from asciiconverter import converter
 from flipdot.framebuf import FrameBuffer
@@ -20,10 +20,8 @@ class Furvester:
     def __init__(self, display: "flipdot.FlipDot"):
         self.display = display
         self.config = load_config()
-        self.pageWaitTime = 5
         self.pageNextTime = 0
         self.page = 0
-        self.identities = {}
         self.achievementtext = self.config["achievement"]["code"]
         self.achievementtimermin = self.config["achievement"]["min_pages"]
         self.achievementtimermax = self.config["achievement"]["max_pages"]
@@ -86,13 +84,13 @@ class Furvester:
                 ]
         if self.api.boops:
             pages += [
-                (f"Total:", title),
+                ("Total:", title),
                 (f"{self.api.boops['totalBloops']} Boops", value),
                 (" ", 0),
-                (f"Last 24 hours:", title),
+                ("Last 24 hours:", title),
                 (f"{self.api.boops['bloopsLast24Hours']} Boops", value),
                 (" ", 0),
-                (f"Last hour:", title),
+                ("Last hour:", title),
                 (f"{self.api.boops['bloopsLastHour']} Boops", value),
                 (" ", 0),
             ]
