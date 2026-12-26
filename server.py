@@ -67,7 +67,7 @@ class Server(socket.socket):
     def send_rcode(self, code: int, text: str):
         # send HTTP code to client
         self.conn_send(f'HTTP/1.1 {code}\n')
-        self.conn_send('Content-Type: text/html\n')
+        self.conn_send('Content-Type: text/plain\n')  # never html, the text can contain parts of the request
         self.conn_send('Connection: close\n\n')
         self.conn_send(f'{code}: {text}\n')
 
@@ -172,9 +172,10 @@ class Server(socket.socket):
             else:
                 # send 501 for unknown method
                 self.send_rcode(501, f"Method {method} not implemented")
-        except Exception as e:
+        except Exception:
             # something went wrong, send error code
-            self.send_rcode(500, "Server Error: " + traceback.format_exc())
+            traceback.print_exc()
+            self.send_rcode(500, "Internal Server Error")
 
         # close connection and free ram
         self.conn.close()
