@@ -178,7 +178,7 @@ class Server(socket.socket):
                         color = int(color)
                         # print(f"Set Pixel at {x}, {y} to {color}")
                         self.display.pixel(x, y, color)
-                        self.display.show()
+                        self.display.show(avoid_dead=False)  # never move the image while drawing
                         answer[command].append(pixel)
                 else:
                     answer[command] = "Expecting a list of parameters"
