@@ -14,7 +14,7 @@ class Worker:
     too long and could damage the hardware.
     """
 
-    def __init__(self, module: str, timeout: float = None) -> None:
+    def __init__(self, module: str, timeout: float | None = None) -> None:
         """
         :param module:
         Name of the module, for example "furvester.api"

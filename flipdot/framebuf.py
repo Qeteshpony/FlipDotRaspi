@@ -2,7 +2,7 @@ class FrameBuffer:
     """
     Partial re-implementation of the Adafruit framebuffer library in pure python tailored for the flipdot display
     """
-    def __init__(self, width: int, height: int, buffer: bytearray = None):
+    def __init__(self, width: int, height: int, buffer: bytearray | None = None):
         """
         :param width:
         Width in pixels
@@ -22,7 +22,7 @@ class FrameBuffer:
         else:
             raise BufferError("Imported buffer must have same size as self")
 
-    def fill(self, color: [bool, int] = 0) -> None:
+    def fill(self, color: bool | int = 0) -> None:
         """
         Fill the whole framebuffer with one color
         :param color:
@@ -30,7 +30,7 @@ class FrameBuffer:
         """
         self._buf = bytearray([0x00 if color == 0 else 0xFF] * self.buffersize)
 
-    def set_pixel(self, pos_x: int, pos_y: int, color: [bool, int]) -> None:
+    def set_pixel(self, pos_x: int, pos_y: int, color: bool | int) -> None:
         """
         Set the pixel at given coordinates to color
         :param pos_x:
@@ -61,7 +61,7 @@ class FrameBuffer:
         byte, bit = self._get_bit(pos_x, pos_y)
         return (self._buf[byte] >> bit) % 2
 
-    def pixel(self, pos_x: int, pos_y: int, color: [int, bool] = None) -> int:
+    def pixel(self, pos_x: int, pos_y: int, color: bool | int | None = None) -> int:
         """
         Can be used to get or set a pixel. Always returns the color in that pixel.
         :param pos_x:

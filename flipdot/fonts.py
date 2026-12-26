@@ -494,7 +494,7 @@ narrow = {
 
 
 class Font:
-    def __init__(self, font: str, mono: bool = None, padding: int = None):
+    def __init__(self, font: str, mono: bool | None = None, padding: int | None = None):
         self.fontdef = globals().get(font)
         self.width = self.fontdef.get("width")
         self.height = self.fontdef.get("height")
@@ -518,7 +518,7 @@ class Font:
         charbytes += b'\x00' * padding
         return charbytes
 
-    def text(self, text: str, mono: bool = None, padding: int = None) -> framebuf.FrameBuffer:
+    def text(self, text: str, mono: bool | None = None, padding: int | None = None) -> framebuf.FrameBuffer:
         # returns a framebuffer that can be blitted onto another
         if mono is None:
             mono = self.mono

@@ -15,7 +15,7 @@ class Pin:
     OUT = GPIO.OUT
     IN = GPIO.IN
 
-    def __init__(self, gpio: int, direction: int, value: int = None) -> None:
+    def __init__(self, gpio: int, direction: int, value: int | None = None) -> None:
         self.gpio = gpio
         GPIO.setwarnings(False)
         GPIO.setup(self.gpio, direction)

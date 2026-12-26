@@ -10,7 +10,7 @@ class Light:
         self.lastbrightness = 0.0
         self.on = False
 
-    def brightness(self, brightness: float = None) -> float:
+    def brightness(self, brightness: float | None = None) -> float:
         if brightness is not None:
             if brightness > 1.0 or brightness < 0.0:
                 raise ValueError("Brightness needs to be between 0.0 and 1.0")
@@ -39,7 +39,7 @@ class Light:
         self.on = True
         return self.on
 
-    def switch(self, switch: bool = None) -> bool:
+    def switch(self, switch: bool | None = None) -> bool:
         if switch is not None:
             if switch:
                 return self.switch_on()

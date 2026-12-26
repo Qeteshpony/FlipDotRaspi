@@ -34,7 +34,7 @@ def mqtt_connect(_client, _userdata, _flags, rc):
     hass_discovery()
 
 
-def mqtt_message(_client: mqtt, _userdata, msg: mqtt.MQTTMessage):
+def mqtt_message(_client: mqtt.Client, _userdata, msg: mqtt.MQTTMessage):
     message = msg.payload.decode(errors="replace")
     logger.info("MQTT: " + msg.topic + "=" + message)
     parse_message(message)
@@ -92,7 +92,7 @@ def publish_state() -> None:
     try:
         with open(STATEFILE, "w") as statefile:
             statefile.write(str(int(light.brightness() * 255)) if light.on else "0")
-    except:
+    except OSError:
         pass
 
 

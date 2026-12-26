@@ -22,7 +22,7 @@ presstime = 0
 try:
     print("Waiting for button-press on GPIO", buttonpin)
     while True:
-        if GPIO.input(buttonpin) is GPIO.HIGH:
+        if GPIO.input(buttonpin) == GPIO.HIGH:
             if presstime > 0:
                 if presstime + 1 < time.monotonic():
                     print(" initiating reboot...")

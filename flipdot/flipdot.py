@@ -65,8 +65,8 @@ class FlipDot(FrameBuffer):
 
         print("Display Ready")
 
-    def text(self, text: str, align: str = None, clear: bool = True,
-             show: bool = True, font: str = None, vpos: int = 0, cutoff: bool = True) -> None:
+    def text(self, text: str, align: str | None = None, clear: bool = True,
+             show: bool = True, font: str | None = None, vpos: int = 0, cutoff: bool = True) -> None:
         """
         Display text on the display
         :param cutoff:
@@ -161,7 +161,7 @@ class FlipDot(FrameBuffer):
             self.copy_buffer(buf, 0, -(self.height + 1))
             self.show(avoid_dead=False)
 
-    def transition_random(self, sleep_between_pixels: float = None, transition_time: float = None) -> None:
+    def transition_random(self, sleep_between_pixels: float | None = None, transition_time: float | None = None) -> None:
         """
         Randomly replace pixels from previous buffer to new one
         :param sleep_between_pixels:
