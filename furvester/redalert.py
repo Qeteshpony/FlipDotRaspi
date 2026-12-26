@@ -144,26 +144,30 @@ class RedAlert:
 
     def _set_state(self, state: str, seconds: float, pages: list[tuple[Any, float]]) -> None:
         self.state = state
-        self.end = time.monotonic() + seconds
+        self.page_end = time.monotonic()
+        self.end = self.page_end + seconds
         self.pages = pages
         self.page = -1
-        self.page_end = 0.0
         self.text = None  # currently visible text
 
     def _draw(self) -> None:
-        next_page = time.monotonic() >= self.page_end
-        if next_page:
+        now = time.monotonic()
+        while now >= self.page_end:  # counted from the start of the state, so pages change in sync with the countdown
             self.page = (self.page + 1) % len(self.pages)
-        text, seconds = self.pages[self.page]
-        font = None
-        if text is COUNTDOWN:
-            remaining = max(0, math.ceil(self.end - time.monotonic()))
+            self.page_end += self.pages[self.page][1]
+        text = self.pages[self.page][0]
+        countdown = text is COUNTDOWN
+        if countdown:
+            remaining = max(0, math.ceil(self.end - now))
             text = f"{remaining // 60:02}:{remaining % 60:02}"
-            font = "mono"  # keeps the digits in place
         if text != self.text:
             self.text = text
-            self.display.text(text, font=font, show=not next_page)
-            if next_page:
-                self.display.transition_scroll()
-        if next_page:
-            self.page_end = time.monotonic() + seconds
+            if countdown:
+                # One pixel right of the center no digit ever uses the dead pixel. Otherwise, the display would
+                # move the image to avoid it and the countdown would jump
+                self.display.clear()
+                self.display.copy_buffer(self.display.fonts["mono"].text(text), 28, 0)
+                self.display.show()
+                self.display.lastText = text
+            else:
+                self.display.text(text)
