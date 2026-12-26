@@ -92,27 +92,17 @@ class Server(socket.socket):
         self.conn.settimeout(0.5)  # the display stands still while we wait for the client
 
         # split and parse the request
-        raw = None
         try:
-            raw = self.conn.recv(4096).decode()
-            rawheaders, body = raw.split("\r\n\r\n", 1)
-            rawheaders = rawheaders.split("\r\n")
-            request = rawheaders.pop(0).split(" ")  # first line always contains the method, uri and HTTP version
-            headers = {}
-            for header in rawheaders:  # rest of the header block gets parsed into dictionary
-                header = header.split(":", 1)
-                headers[header[0].strip()] = header[1].strip()
+            headers, body = self.conn.recv(4096).decode().split("\r\n\r\n", 1)
+            request = headers.split("\r\n")[0].split(" ")  # first line always contains the method, uri and HTTP version
 
             # get method and uri
             method = request[0]
             uri = request[1].split("/")
         except (ValueError, IndexError, OSError) as e:
-            print("Exception while receiving the request:", repr(e))
-            print(raw)
+            print("Exception while receiving the request:", e)  # no repr, it can contain the password sent by nginx
             self.conn.close()
             return False
-        finally:
-            del raw
         # print(f"Parsed Request: {method}, {uri}, {body}")
 
         # a lot can go wrong. catch everything so the server doesnt stop working...
@@ -138,19 +128,6 @@ class Server(socket.socket):
                     else:  # send status
                         answer = self.jsonparse({"light": None, "text": None, "mode": None})
                     self.send_json(answer)
-                elif uri[1] == "wifi":
-                    if len(uri) == 4:
-                        ssid = uri[2]
-                        key = uri[3]
-                        print(f"New WiFi Data received: {ssid}, {key}")
-                        with open("wifi.txt", "w") as file:
-                            file.write(ssid)
-                            file.write("\n")
-                            file.write(key)
-                            file.write("\n")
-                        print("WiFi Data stored. Rebooting...")
-                        self.send_header()
-                        # machine.reset()
                 # 404 for everything else
                 else:
                     self.send_rcode(404, f"{'/'.join(uri)} not found")
