@@ -9,7 +9,7 @@ import sys
 import paho.mqtt.client as mqtt
 
 
-def on_connect(client, _userdata, _flags, _rc):
+def on_connect(client, _userdata, _flags, _reason_code, _properties):
     print("MQTT Connected", file=sys.stderr)
     client.subscribe("home/living/displays")
 
@@ -23,7 +23,7 @@ def on_message(_client, _userdata, msg: mqtt.MQTTMessage):
 
 if __name__ == "__main__":
     os.nice(10)  # the display process always goes first
-    client = mqtt.Client()
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.on_connect = on_connect
     client.on_message = on_message
     client.connect_async("mqtt.kadsen.de")

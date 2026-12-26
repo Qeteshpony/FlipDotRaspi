@@ -27,8 +27,8 @@ LOGFILE = "/run/light/log"
 STATEFILE = "/run/light/brightness"
 
 
-def mqtt_connect(_client, _userdata, _flags, rc):
-    logger.info("MQTT connected with redult code " + str(rc))
+def mqtt_connect(_client, _userdata, _flags, reason_code, _properties):
+    logger.info("MQTT connected with result code " + str(reason_code))
     client.subscribe(MQTT_COMMAND_TOPIC)
     client.publish(MQTT_LWT_TOPIC, "online", retain=True)
     hass_discovery()
@@ -144,7 +144,7 @@ if __name__ == "__main__":
 
     # initialize the mqtt client
     logger.info("Setting up MQTT")
-    client = mqtt.Client()
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.enable_logger(logger)
     client.on_connect = mqtt_connect
     client.on_message = mqtt_message
