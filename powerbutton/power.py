@@ -24,7 +24,7 @@ try:
     while True:
         if GPIO.input(buttonpin) is GPIO.HIGH:
             if presstime > 0:
-                if presstime + 1 < time.time():
+                if presstime + 1 < time.monotonic():
                     print(" initiating reboot...")
                     os.system("reboot")
                     stop()
@@ -32,10 +32,10 @@ try:
                 print(" shutdown aborted")
         else:
             if presstime == 0:
-                presstime = time.time()
+                presstime = time.monotonic()
                 print("Button pressed ", end="")
             print(".", end="")
-            if presstime + 5 < time.time():
+            if presstime + 5 < time.monotonic():
                 print(" initiating system shutdown...")
                 os.system("shutdown now -h")
                 stop()

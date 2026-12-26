@@ -29,7 +29,7 @@ class FlipDot(FrameBuffer):
         self.pulsetime = 250  # length of enable pulse in µs - 250µs works reliable. Avoid too long!!!
         self.power = False  # state of flipdot VS
         self.mode = "dayclock"
-        self.lastUpdate = time.time_ns()
+        self.lastUpdate = time.monotonic()
         self.lastClock = ""  # currently visible time, empty if the clock has to be drawn again
         self.lastText = ""
         self.standby = False
@@ -210,7 +210,7 @@ class FlipDot(FrameBuffer):
         self._select_color(color)  # set the color
         self._pulse(panel)  # pulse the enable pin for the right panel
         # timer2 = time.time_ns()
-        self.lastUpdate = time.time()
+        self.lastUpdate = time.monotonic()
         # print((timer2 - timer1)/1000)
 
     def clear(self) -> None:
@@ -246,7 +246,7 @@ class FlipDot(FrameBuffer):
                 self.show(slow=True)
                 self.standby = True
 
-        if self.lastUpdate + 2 < time.time():
+        if self.lastUpdate + 2 < time.monotonic():
             self._power_off()
 
     def clock(self) -> None:

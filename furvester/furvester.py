@@ -46,7 +46,7 @@ class Furvester:
         if self.redalert.screen(self.api.network_lost()):
             self.pageNextTime = 0  # continue with the normal pages right after the alert
             return
-        if self.pageNextTime < time.time():
+        if self.pageNextTime < time.monotonic():
             pages = self.get_pages()
             if self.page >= len(pages):  # the number of pages can change at any time
                 self.page = 0
@@ -61,7 +61,7 @@ class Furvester:
             text, seconds = pages[self.page]
             self.display.text(text, show=False, cutoff=True)
             self.display.transition_scroll()
-            self.pageNextTime = time.time() + seconds
+            self.pageNextTime = time.monotonic() + seconds
             self.page += 1
             if self.page >= len(pages):
                 self.page = 0
