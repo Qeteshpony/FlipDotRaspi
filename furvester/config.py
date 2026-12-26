@@ -33,7 +33,7 @@ DEFAULTS = {
 }
 
 
-def _merge(defaults: dict[str, Any], values: dict[str, Any], section: str = "") -> dict[str, Any]:
+def merge(defaults: dict[str, Any], values: dict[str, Any], section: str = "") -> dict[str, Any]:
     """Return the defaults updated with the values. Raises ValueError for unknown names and wrong types."""
     result = dict(defaults)
     for key, value in values.items():
@@ -44,7 +44,7 @@ def _merge(defaults: dict[str, Any], values: dict[str, Any], section: str = "") 
         if type(value) is not type(default) and not (type(default) is int and type(value) is float):
             raise ValueError(f"{name} has the wrong type")
         if isinstance(default, dict):
-            value = _merge(default, value, name + ".")
+            value = merge(default, value, name + ".")
         elif isinstance(default, list) and not all(isinstance(text, str) for text in value):
             raise ValueError(f"{name} must only contain texts")
         elif key.endswith("_seconds") and not 0 < value <= 86400:
@@ -58,7 +58,7 @@ def load_config() -> dict[str, Any]:
     # messages go to stderr because stdout of api.py is reserved for data
     try:
         with open("furvester.toml", "rb") as f:
-            config = _merge(DEFAULTS, tomllib.load(f))
+            config = merge(DEFAULTS, tomllib.load(f))
         places = config["pages"]["leaderboard_places"]
         if type(places) is not int or not 0 <= places <= 100:
             raise ValueError("pages.leaderboard_places must be a whole number from 0 to 100")

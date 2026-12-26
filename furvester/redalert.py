@@ -9,8 +9,10 @@ from typing import Any
 
 from asciiconverter import converter
 from worker import BASE_DIR, Worker
+from .config import merge
 
 DEFAULTS = {
+    "api_key": "",
     "min_interval_minutes": 15,
     "max_interval_minutes": 30,
     "alert_seconds": 30,
@@ -37,20 +39,25 @@ def load_config() -> dict[str, Any] | None:
     """Return the settings from redalert.toml or None if there are no usable ones."""
     try:
         with open("redalert.toml", "rb") as f:
-            config = DEFAULTS | tomllib.load(f)
-        if not config.get("api_key"):
+            values = tomllib.load(f)
+        # not merged with the defaults: boxes missing in the file must never be chosen
+        boxes = values.pop("boxes", DEFAULTS["boxes"])
+        config = merge(DEFAULTS, values) | {"boxes": boxes}
+        if not config["api_key"]:
             raise ValueError("api_key is missing")
         if not 0 < config["min_interval_minutes"] <= config["max_interval_minutes"]:
             raise ValueError("min_interval_minutes must be above 0 and not higher than max_interval_minutes")
-        if not config["alert_texts"] or not config["boxes"]:
-            raise ValueError("alert_texts and boxes must not be empty")
-        for box, seconds in config["boxes"].items():
+        if not config["alert_texts"]:
+            raise ValueError("alert_texts must not be empty")
+        if not isinstance(boxes, dict) or not boxes:
+            raise ValueError("boxes must be a table with at least one box")
+        for box, seconds in boxes.items():
             if type(seconds) is not int or not 1 <= seconds <= 1800:
                 raise ValueError(f"the time for {box} must be a whole number from 1 to 1800")
         return config
     except FileNotFoundError:
         print("redalert.toml not found. Red alerts are disabled.")
-    except (OSError, ValueError, TypeError) as e:
+    except (OSError, ValueError) as e:
         print(f"Red alerts are disabled, redalert.toml is not usable: {e}")
     return None
 

@@ -1,5 +1,6 @@
 # Copy this file to redalert.toml and enter the API key. Without redalert.toml there are no red alerts.
 # Everything except the key is optional, the values shown here are the defaults.
+# If the file contains an error, there are no red alerts either. The reason is written to the log.
 
 api_key = ""
 
