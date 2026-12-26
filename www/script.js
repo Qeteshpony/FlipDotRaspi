@@ -203,7 +203,7 @@ const addCanvasListeners = async () => {
 };
 
 const createControls = async () => {
-    const modes = ['Draw', 'Dayclock', 'Text'];
+    const modes = ['Draw', 'Dayclock', 'Text', 'Furvester'];
     let mode = "dayclock";
 
     const controls = document.getElementById('controls');
@@ -288,7 +288,8 @@ const createControls = async () => {
     textdiv.appendChild(fontselect);
 
     const initstate = await postData({'mode': null, 'text': null, 'fonts': null});
-    document.getElementById(initstate['mode']).checked = true;
+    const activeRadio = document.getElementById(initstate['mode']);
+    if (activeRadio) activeRadio.checked = true; // not every mode has a button
     document.getElementById('alignment').value = initstate["text"]["align"];
     document.getElementById('textbox').value = initstate["text"]["text"];
 
