@@ -59,6 +59,9 @@ class FlipDot(FrameBuffer):
         self.lastColumn = -1
         self.lastColor = -1
 
+        # Let waiting processes run before the first pulses, starting the program kept them waiting. See _pulse
+        time.sleep(0.2)
+
         # Clear the display
         self.clear()
         self.show()
@@ -360,6 +363,7 @@ class FlipDot(FrameBuffer):
     def _pulse(self, panel: int) -> None:
         # pulse ENABLE pin of <panel> for <pulsetime> µs
         enable = (self.pins["EN0"], self.pins["EN1"], self.pins["EN2"], self.pins["EN3"])[panel]
+        start = time.monotonic_ns()
         try:
             enable.on()
             # time.sleep(self.pulsetime / 1000000)
@@ -370,6 +374,13 @@ class FlipDot(FrameBuffer):
                 pass
         finally:  # never leave the coil powered, no matter what happens
             enable.off()
+
+        duration = (time.monotonic_ns() - start) // 1000
+        if duration > 1000:
+            print(f"WARNING: a coil was powered for {duration} µs instead of {self.pulsetime} µs")
+        # Let other processes run while no coil is powered. If they have to wait for almost a second, the kernel stops
+        # this process for 50 ms despite its realtime priority, even in the middle of a pulse
+        time.sleep(0.0001)
 
     def _init_pins(self) -> None:
         # Initialize all needed GPIO pins
