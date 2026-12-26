@@ -153,7 +153,6 @@ const createCanvas = async () => {
         colnums.appendChild(colnumscell);
 
         const value = document.createElement('span');
-        value.id = "colVal" + i.toString();
         value.className = "value";
         let valstr = i.toString();
         if (i < 10) valstr = "0" + valstr
@@ -343,8 +342,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.log("Redraw");
         const c = document.getElementById('displaycanvas');
         const v = document.getElementById('values');
+        const n = document.getElementById('colnums');
         c.remove();
         v.remove();
+        n.remove();
         await createCanvas();
     });
 });
