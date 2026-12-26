@@ -82,9 +82,9 @@ class FrameBuffer:
 
     def _get_bit(self, pos_x: int, pos_y: int) -> tuple:
         # returns the bit position of the pixel at given coordinates in the buffer
-        if pos_x < 0 or pos_x > self.width:
+        if pos_x < 0 or pos_x >= self.width:
             raise ValueError("pos_x is out of range")
-        if pos_y < 0 or pos_y > self.height:
+        if pos_y < 0 or pos_y >= self.height:
             raise ValueError("pos_y is out of range")
         byte = pos_x * self._bufferheight + pos_y // 8
         bit = pos_y % 8
