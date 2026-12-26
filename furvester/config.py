@@ -1,8 +1,11 @@
 """Settings for the Furvester mode, read from furvester.toml."""
 
+import os
 import sys
 import tomllib
 from typing import Any
+
+from worker import BASE_DIR
 
 DEFAULTS = {
     "enabled": False,
@@ -57,7 +60,7 @@ def load_config() -> dict[str, Any]:
     """Return the settings from furvester.toml, or the defaults if the file is missing or not usable."""
     # messages go to stderr because stdout of api.py is reserved for data
     try:
-        with open("furvester.toml", "rb") as f:
+        with open(os.path.join(BASE_DIR, "furvester.toml"), "rb") as f:
             config = merge(DEFAULTS, tomllib.load(f))
         places = config["pages"]["leaderboard_places"]
         if type(places) is not int or not 0 <= places <= 100:

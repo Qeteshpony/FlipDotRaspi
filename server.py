@@ -6,6 +6,7 @@ import traceback
 
 import flipdot.flipdot
 from asciiconverter import converter
+from worker import BASE_DIR
 
 
 class Server(socket.socket):
@@ -21,7 +22,7 @@ class Server(socket.socket):
 
     def __init__(self, displayobj: flipdot.flipdot.FlipDot):
         self.display = displayobj  # display driver object
-        self.path = "/home/qetesh/flipdot/www/"  # path to www files in on-device filesystem
+        self.path = os.path.join(BASE_DIR, "www", "")  # path to www files
 
         # configure socket
         super().__init__(socket.AF_INET, socket.SOCK_STREAM)

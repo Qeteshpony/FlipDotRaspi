@@ -38,7 +38,7 @@ COUNTDOWN = object()  # page showing the remaining time instead of a fixed text
 def load_config() -> dict[str, Any] | None:
     """Return the settings from redalert.toml or None if there are no usable ones."""
     try:
-        with open("redalert.toml", "rb") as f:
+        with open(os.path.join(BASE_DIR, "redalert.toml"), "rb") as f:
             values = tomllib.load(f)
         # not merged with the defaults: boxes missing in the file must never be chosen
         boxes = values.pop("boxes", DEFAULTS["boxes"])
