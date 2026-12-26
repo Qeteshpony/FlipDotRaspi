@@ -7,6 +7,7 @@ import time
 import tomllib
 from typing import Any
 
+import flipdot
 from asciiconverter import converter
 from worker import BASE_DIR, Worker
 from .config import merge

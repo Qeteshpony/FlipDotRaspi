@@ -4,7 +4,6 @@ import time
 from .framebuf import FrameBuffer
 from .fonts import Font
 from . import GPIO
-from furvester.furvester import Furvester
 
 DEADPIXEL = (45,5) # will try to exclude one dead pixel from the display by moving the image 1px left or right
 
@@ -33,7 +32,7 @@ class FlipDot(FrameBuffer):
         self.lastClock = ""  # currently visible time, empty if the clock has to be drawn again
         self.lastText = ""
         self.standby = False
-        self.furvester = Furvester(self)
+        self.furvester = None  # pages of the furvester mode, set by main.py
 
         # Pin initialization
         self.pins = {}
@@ -237,7 +236,7 @@ class FlipDot(FrameBuffer):
                 self.dayclock(seconds=False)
             if self.mode == "dayclock2":
                 self.dayclock(seconds=True)
-            if self.mode == "furvester":
+            if self.mode == "furvester" and self.furvester is not None:
                 self.furvester.screen()
         else:
             if not self.standby:

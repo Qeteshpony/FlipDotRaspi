@@ -2,6 +2,7 @@
 import os
 import time
 import flipdot
+from furvester.furvester import Furvester
 from server import Server
 from getip import get_ip
 from mqtt import Client
@@ -21,6 +22,7 @@ running = True
 
 # initialize display
 display = flipdot.FlipDot()
+display.furvester = Furvester(display)
 
 # wait for the network
 starttime = time.monotonic()
