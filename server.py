@@ -171,7 +171,7 @@ class Server(socket.socket):
                         y = pixel.get("y")
                         color = pixel.get("c")
                         if None in (x, y, color):
-                            answer[command] += "Parameters Missing"
+                            answer[command] = "Parameters Missing"
                             break
                         x = int(x)
                         y = int(y)
@@ -216,6 +216,7 @@ class Server(socket.socket):
             elif command == "fill":
                 self.display.fill(params)
                 self.display.show()
+                answer[command] = "OK"
             else:
                 answer[command] = "Unknown Command"
         print("Answer:", answer)
