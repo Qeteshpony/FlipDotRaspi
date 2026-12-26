@@ -111,6 +111,7 @@ const createCanvas = async () => {
 
     canvas.width = pixelarray[0].length * pixelSize;
     canvas.height = pixelarray.length * pixelSize;
+    document.getElementById('controls').style.top = (canvas.height + 50).toString() + "px";
 
     context.fillStyle = 'black';
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -207,7 +208,6 @@ const createControls = async () => {
 
     const controls = document.getElementById('controls');
     controls.style.position = 'fixed';
-    controls.style.top = (canvas.height + 50).toString() + "px";
 
     // Create mode switcher
     let modediv = document.createElement('div');
