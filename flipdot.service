@@ -5,6 +5,8 @@ Description=flipdot
 Environment=PYTHONUNBUFFERED=1
 Environment=PATH=/home/qetesh/.virtualenvs/FlipDotRaspi3.11:$PATH
 ExecStart=/home/qetesh/.virtualenvs/FlipDotRaspi3.11/bin/python /home/qetesh/flipdot/main.py
+# switch off the coils (EN1, EN0, EN2) and VsEN, even if the process got killed in the middle of a pulse
+ExecStopPost=/usr/bin/pinctrl set 9,10,25,24 op dl
 WorkingDirectory=/home/qetesh/flipdot
 Restart=on-failure
 RestartSec=5s
