@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import os
+import signal
 import time
+
 import flipdot
 from furvester.furvester import Furvester
-from server import Server
 from getip import get_ip
 from mqtt import Client
-import signal
+from server import Server
+
+running = True
 
 
 def stop(_sig=None, _frame=None):
@@ -14,37 +17,35 @@ def stop(_sig=None, _frame=None):
     running = False
 
 
-# catch termination signal and Ctrl+C and quit gracefully, but never in the middle of a pulse
-signal.signal(signal.SIGTERM, stop)
-signal.signal(signal.SIGINT, stop)
+def main() -> None:
+    # catch termination signal and Ctrl+C and quit gracefully, but never in the middle of a pulse
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
 
-running = True
+    # initialize display
+    display = flipdot.FlipDot()
+    display.furvester = Furvester(display)
 
-# initialize display
-display = flipdot.FlipDot()
-display.furvester = Furvester(display)
+    # wait for the network
+    starttime = time.monotonic()
+    while running and get_ip() == "127.0.0.1":
+        text = "Booting..." if time.monotonic() - starttime < 60 else "No Network"
+        if text != display.lastText:
+            display.text(text)
+        time.sleep(1)
 
-# wait for the network
-starttime = time.monotonic()
-while running and get_ip() == "127.0.0.1":
-    text = "Booting..." if time.monotonic() - starttime < 60 else "No Network"
-    if text != display.lastText:
-        display.text(text)
-    time.sleep(1)
+    # initialize webserver
+    server = Server(display)
+    # start mqtt client
+    mqtt = Client()
 
-# initialize webserver
-server = Server(display)
-# start mqtt client
-mqtt = Client()
+    display.text("IP: "+get_ip())
+    time.sleep(2)
+    display.clear()
+    display.mode = "dayclock"
+    if display.furvester.config["enabled"]:  # furvester.toml overrides the mode set above
+        display.mode = "furvester"
 
-display.text("IP: "+get_ip())
-time.sleep(2)
-display.clear()
-display.mode = "dayclock"
-if display.furvester.config["enabled"]:  # furvester.toml overrides the mode set above
-    display.mode = "furvester"
-
-if __name__ == "__main__":
     lastwrite = 0
     while running:
         server.accept_http()
@@ -58,4 +59,7 @@ if __name__ == "__main__":
 
     print("Shutting down.")
     display.stop()
-    exit(0)
+
+
+if __name__ == "__main__":
+    main()
