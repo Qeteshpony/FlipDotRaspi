@@ -11,3 +11,8 @@ to use it without modifications.
 ### Hardware
 
 The hardware sources can be found [here](https://github.com/Qeteshpony/Flipdot-Controller).
+
+
+### Tests
+
+The tests replace the GPIO library and run without the hardware: `python -m unittest discover -s tests -t .`
