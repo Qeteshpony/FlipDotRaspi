@@ -1,11 +1,11 @@
-import socket
-import os
 import json
-import flipdot
+import os
+import socket
 import traceback
+from typing import Any
 
-import flipdot.flipdot
 from asciiconverter import converter
+from flipdot import FlipDot
 from worker import BASE_DIR
 
 
@@ -20,8 +20,16 @@ class Server(socket.socket):
         "ico": "image/x-icon",
     }
 
-    def __init__(self, displayobj: flipdot.flipdot.FlipDot):
+    def __init__(self, displayobj: FlipDot):
         self.display = displayobj  # display driver object
+        self.commands = {
+            "setpixel": self._command_setpixel,
+            "mode": self._command_mode,
+            "text": self._command_text,
+            "fonts": self._command_fonts,
+            "clear": self._command_clear,
+            "fill": self._command_fill,
+        }
         self.path = os.path.join(BASE_DIR, "www", "")  # path to www files
 
         # configure socket
@@ -82,143 +90,128 @@ class Server(socket.socket):
             self.conn.send(data.encode())
         except OSError:  # client is gone or does not read
             pass
-    
+
     def accept_http(self) -> bool:
-        # accept connection and parse incoming data
+        # accept connection and answer the request
         try:
-            self.conn, addr = super().accept()
+            self.conn, _addr = super().accept()
         except OSError:
             return False
-        # print("Connection from ", str(addr))
         self.conn.settimeout(0.5)  # the display stands still while we wait for the client
 
-        # split and parse the request
         try:
-            headers, body = self.conn.recv(4096).decode().split("\r\n\r\n", 1)
-            request = headers.split("\r\n")[0].split(" ")  # first line always contains the method, uri and HTTP version
-
-            # get method and uri
-            method = request[0]
-            uri = request[1].split("/")
+            method, uri, body = self._receive_request()
         except (ValueError, IndexError, OSError) as e:
             print("Exception while receiving the request:", e)  # no repr, it can contain the password sent by nginx
             self.conn.close()
             return False
-        # print(f"Parsed Request: {method}, {uri}, {body}")
 
         # a lot can go wrong. catch everything so the server doesnt stop working...
         try:
-            # handle GET requests
             if method == "GET":
-                # check if uri is an existing file, if so, send it
-                if uri[1] in os.listdir(self.path):
-                    # print(f"Send {uri}")
-                    self.send_file(self.path + uri[1])
-                # if uri is /pixels we want to send the pixel array
-                elif uri[1] == "pixels":
-                    # print("Send pixel-array")
-                    self.send_pixels()
-                # in case uri is empty, send the index.html
-                elif uri[1] == "":
-                    # print("Send index.html")
-                    self.send_file(self.path + "index.html")
-                # for get requests on /json answer with the state of the endpoint
-                elif uri[1] == "json":
-                    if len(uri) > 2:
-                        answer = self.jsonparse({uri[2]: None})
-                    else:  # send status
-                        answer = self.jsonparse({"light": None, "text": None, "mode": None})
-                    self.send_json(answer)
-                # 404 for everything else
-                else:
-                    self.send_rcode(404, f"{'/'.join(uri)} not found")
-
-            # handle POST requests
+                self._handle_get(uri)
             elif method == "POST":
-                # if uri is json we expect a json string in the body and try to parse it
-                if uri[1] == "json":
-                    try:
-                        js = json.loads(body)
-                    except ValueError:  # body does not contain a valid json string
-                        self.send_rcode(400, "Request does not contain a valid json string.")
-                    else:
-                        # We have valid json. Parsing...
-                        self.send_json(self.jsonparse(js))
-                else:
-                    # send 404 for unknown uri
-                    self.send_rcode(404, f"{'/'.join(uri)} not found")
+                self._handle_post(uri, body)
             else:
-                # send 501 for unknown method
                 self.send_rcode(501, f"Method {method} not implemented")
         except Exception:
             # something went wrong, send error code
             traceback.print_exc()
             self.send_rcode(500, "Internal Server Error")
 
-        # close connection and free ram
         self.conn.close()
         return True
 
+    def _receive_request(self) -> tuple[str, list[str], str]:
+        # returns method, uri split at the slashes and body
+        headers, body = self.conn.recv(4096).decode().split("\r\n\r\n", 1)
+        request = headers.split("\r\n")[0].split(" ")  # first line always contains the method, uri and HTTP version
+        return request[0], request[1].split("/"), body
+
+    def _handle_get(self, uri: list[str]) -> None:
+        if uri[1] in os.listdir(self.path):
+            self.send_file(self.path + uri[1])
+        elif uri[1] == "":
+            self.send_file(self.path + "index.html")
+        elif uri[1] == "pixels":
+            self.send_pixels()
+        elif uri[1] == "json":  # answer with the state of the endpoint
+            if len(uri) > 2:
+                self.send_json(self.jsonparse({uri[2]: None}))
+            else:  # send status
+                self.send_json(self.jsonparse({"light": None, "text": None, "mode": None}))
+        else:
+            self.send_rcode(404, f"{'/'.join(uri)} not found")
+
+    def _handle_post(self, uri: list[str], body: str) -> None:
+        if uri[1] != "json":
+            self.send_rcode(404, f"{'/'.join(uri)} not found")
+            return
+        try:
+            js = json.loads(body)
+        except ValueError:  # body does not contain a valid json string
+            self.send_rcode(400, "Request does not contain a valid json string.")
+            return
+        self.send_json(self.jsonparse(js))
+
     def jsonparse(self, js: dict) -> dict:
         answer = {}
-        for command in js.keys():
-            params = js[command]
+        for command, params in js.items():
             print(f"Received command {command}: {params}")
-            if command == "setpixel":  # set pixels at x, y to color
-                if type(params) == list:
-                    answer[command] = []
-                    for pixel in params:
-                        x = pixel.get("x")
-                        y = pixel.get("y")
-                        color = pixel.get("c")
-                        if None in (x, y, color):
-                            answer[command] = "Parameters Missing"
-                            break
-                        x = int(x)
-                        y = int(y)
-                        color = int(color)
-                        # print(f"Set Pixel at {x}, {y} to {color}")
-                        self.display.pixel(x, y, color)
-                        self.display.show(avoid_dead=False)  # never move the image while drawing
-                        answer[command].append(pixel)
-                else:
-                    answer[command] = "Expecting a list of parameters"
-            elif command == "mode":
-                if params is not None:
-                    self.display.mode = params
-                    self.display.lastClock = ""
-                answer[command] = self.display.mode
-            elif command == "text":
-                if type(params) == dict:
-                    # invalid values would crash the display later on
-                    if params.get("font") and params.get("font") not in list(self.display.fonts):
-                        answer[command] = "Unknown font"
-                        continue
-                    if params.get("align") and params.get("align") not in ["left", "center", "right"]:
-                        answer[command] = "align must be left, center or right"
-                        continue
-                    if params.get("font"):
-                        self.display.font = params.get("font")
-                    if params.get("align"):
-                        self.display.align = params.get("align")
-                    if params.get("text") is not None:
-                        # more characters than pixels never fit
-                        self.display.lastText = converter(str(params.get("text")))[:self.display.width]
-                    self.display.text(self.display.lastText)
-                answer[command] = {"text": self.display.lastText,
-                                   "align": self.display.align,
-                                   "font": self.display.font}
-            elif command == "fonts":
-                answer[command] = list(self.display.fonts.keys())
-            elif command == "clear":
-                self.display.clear()
-                self.display.show()
-                answer[command] = "OK"
-            elif command == "fill":
-                self.display.fill(params)
-                self.display.show()
-                answer[command] = "OK"
+            if command in self.commands:
+                answer[command] = self.commands[command](params)
             else:
                 answer[command] = "Unknown Command"
         print("Answer:", answer)
         return answer
+
+    # Every command gets its parameters, None if it was requested without any, and returns the answer
+
+    def _command_setpixel(self, params: Any) -> list | str:
+        # set pixels at x, y to color
+        if not isinstance(params, list):
+            return "Expecting a list of parameters"
+        for pixel in params:
+            x, y, color = pixel.get("x"), pixel.get("y"), pixel.get("c")
+            if None in (x, y, color):
+                return "Parameters Missing"
+            self.display.pixel(int(x), int(y), int(color))
+            self.display.show(avoid_dead=False)  # never move the image while drawing
+        return params
+
+    def _command_mode(self, params: Any) -> Any:
+        if params is not None:
+            self.display.mode = params
+            self.display.lastClock = ""
+        return self.display.mode
+
+    def _command_text(self, params: Any) -> dict | str:
+        if isinstance(params, dict):
+            font, align, text = params.get("font"), params.get("align"), params.get("text")
+            # invalid values would crash the display later on
+            if font and font not in list(self.display.fonts):
+                return "Unknown font"
+            if align and align not in ["left", "center", "right"]:
+                return "align must be left, center or right"
+            if font:
+                self.display.font = font
+            if align:
+                self.display.align = align
+            if text is not None:
+                # more characters than pixels never fit
+                self.display.lastText = converter(str(text))[:self.display.width]
+            self.display.text(self.display.lastText)
+        return {"text": self.display.lastText, "align": self.display.align, "font": self.display.font}
+
+    def _command_fonts(self, _params: Any) -> list[str]:
+        return list(self.display.fonts)
+
+    def _command_clear(self, _params: Any) -> str:
+        self.display.clear()
+        self.display.show()
+        return "OK"
+
+    def _command_fill(self, params: Any) -> str:
+        self.display.fill(params)
+        self.display.show()
+        return "OK"
