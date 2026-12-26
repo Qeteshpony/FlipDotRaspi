@@ -31,7 +31,7 @@ class FlipDot(FrameBuffer):
         self.power = False  # state of flipdot VS
         self.mode = "dayclock"
         self.lastUpdate = time.time_ns()
-        self.lastClock = time.time()
+        self.lastClock = ""  # currently visible time, empty if the clock has to be drawn again
         self.lastText = ""
         self.standby = False
         self.furvester = Furvester(self)
@@ -218,7 +218,7 @@ class FlipDot(FrameBuffer):
         """
         fill the whole framebuffer with black pixels
         """
-        self.lastClock = 0
+        self.lastClock = ""
         self.fill(0)
 
     def loop(self, standby: bool = False) -> None:
@@ -254,12 +254,12 @@ class FlipDot(FrameBuffer):
         """
         Show a simple clock
         """
-        if int(time.time()) != self.lastClock:
-            text = time.strftime("%H:%M:%S")
-            self.lastClock = int(time.time())
+        text = time.strftime("%H:%M:%S")
+        if text != self.lastClock:
             self.text(text,
                       align="center",
                       font="mono")
+            self.lastClock = text  # not earlier, text() resets it
 
     def dayclock(self, seconds: bool = True) -> None:
         """
@@ -267,18 +267,17 @@ class FlipDot(FrameBuffer):
         :param seconds:
         Set to True to make the dots between hours and minutes blink
         """
-        if int(time.time()) != self.lastClock or seconds:
-            self.lastClock = int(time.time())
-            if time.time() % 1 >= 0.5 and seconds is True:  # or 0.5 < time.time() % 1 < 0.75:
-                text = time.strftime("%a %d. %b %H %M")
-            else:
-                text = time.strftime("%a %d. %b %H:%M")
-            if text != self.lastText:
-                self.text(text,
-                          align="center",
-                          font="variable",
-                          show=False)
-                self.transition_random(transition_time=1.0, sleep_between_pixels=0.02)
+        if time.time() % 1 >= 0.5 and seconds is True:  # or 0.5 < time.time() % 1 < 0.75:
+            text = time.strftime("%a %d. %b %H %M")
+        else:
+            text = time.strftime("%a %d. %b %H:%M")
+        if text != self.lastClock:
+            self.text(text,
+                      align="center",
+                      font="variable",
+                      show=False)
+            self.transition_random(transition_time=1.0, sleep_between_pixels=0.02)
+            self.lastClock = text  # not earlier, text() resets it
 
     def stop(self) -> None:
         """
