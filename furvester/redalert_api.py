@@ -1,6 +1,6 @@
 """
 Activates a box using the Red Alert API. Started by RedAlert for every activation:
-redalert_api.py <client id> <duration in seconds>
+python -m furvester.redalert_api <client id> <duration in seconds>
 Expects the API key in the environment variable RED_ALERT_API_KEY. The exit code is 0 if the box was activated.
 """
 

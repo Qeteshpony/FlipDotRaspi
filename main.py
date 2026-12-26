@@ -41,6 +41,8 @@ display.text("IP: "+get_ip())
 time.sleep(2)
 display.clear()
 display.mode = "dayclock"
+if display.furvester.config["enabled"]:  # furvester.toml overrides the mode set above
+    display.mode = "furvester"
 
 if __name__ == "__main__":
     starttime = time.time()

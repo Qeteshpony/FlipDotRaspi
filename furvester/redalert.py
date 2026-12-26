@@ -8,7 +8,7 @@ import tomllib
 from typing import Any
 
 from asciiconverter import converter
-from worker import Worker
+from worker import BASE_DIR, Worker
 
 DEFAULTS = {
     "min_interval_minutes": 15,
@@ -120,7 +120,7 @@ class RedAlert:
 
     def _button_pressed(self) -> bool:
         if self.button is None:
-            self.button = Worker("button_worker.py")
+            self.button = Worker("furvester.button_worker")
         pressed = bool(self.button.read_lines())
         # ignore old button presses if the display was used for something else in the meantime
         paused = time.monotonic() - self.last_poll > 10
@@ -135,9 +135,8 @@ class RedAlert:
         # a separate process, see Worker for the reason
         self.box, seconds = random.choice(list(self.config["boxes"].items()))
         self.request = subprocess.Popen(
-            [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "redalert_api.py"),
-             self.box, str(seconds)],
-            env=os.environ | {"RED_ALERT_API_KEY": self.config["api_key"]}, stdin=subprocess.DEVNULL)
+            [sys.executable, "-m", "furvester.redalert_api", self.box, str(seconds)],
+            cwd=BASE_DIR, env=os.environ | {"RED_ALERT_API_KEY": self.config["api_key"]}, stdin=subprocess.DEVNULL)
         self._set_state("activating", 20, [("Activating...", 20)])
 
     def _show_message(self, text: str) -> None:

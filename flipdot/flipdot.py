@@ -4,7 +4,7 @@ import time
 from .framebuf import FrameBuffer
 from .fonts import Font
 from . import GPIO
-from furvester import Furvester
+from furvester.furvester import Furvester
 
 DEADPIXEL = (45,5) # will try to exclude one dead pixel from the display by moving the image 1px left or right
 

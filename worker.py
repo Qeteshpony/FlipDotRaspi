@@ -4,22 +4,24 @@ import subprocess
 import sys
 import time
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 
 class Worker:
     """
-    Runs a script from this directory in its own process and reads its output line by line without ever blocking.
+    Runs a module of this project in its own process and reads its output line by line without ever blocking.
     This must not be a thread: a thread could hold the GIL while the display pulses a coil. The pulse would get
     too long and could damage the hardware.
     """
 
-    def __init__(self, script: str, timeout: float = None) -> None:
+    def __init__(self, module: str, timeout: float = None) -> None:
         """
-        :param script:
-        File name of the script
+        :param module:
+        Name of the module, for example "furvester.api"
         :param timeout:
         Restart the process if it did not write anything for this many seconds. None if it may stay silent
         """
-        self.script = script
+        self.module = module
         self.timeout = timeout
         self._start()
         atexit.register(self._stop)
@@ -36,14 +38,14 @@ class Worker:
 
         silence = time.monotonic() - self.last_output
         if (silence > 10 and self.process.poll() is not None) or (self.timeout and silence > self.timeout):
-            print(f"{self.script} died or does not respond. Restarting it.")
+            print(f"{self.module} died or does not respond. Restarting it.")
             self._stop()
             self._start()
         return lines
 
     def _start(self) -> None:
         self.process = subprocess.Popen(
-            [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), self.script)],
+            [sys.executable, "-m", self.module], cwd=BASE_DIR,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
         os.set_blocking(self.process.stdout.fileno(), False)
         self.buffer = b""

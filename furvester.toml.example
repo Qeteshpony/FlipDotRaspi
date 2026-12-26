@@ -1,0 +1,28 @@
+# Copy this file to furvester.toml. All settings are optional.
+# If the file is missing or contains an error, all defaults are used and the furvester mode is not enabled.
+
+enabled = false                 # true: overrides the mode set in main.py
+
+[api]
+leaderboard_url = "https://apis.furvester.org/game/leaderboard"
+statistics_url = "https://bloop.furvester.org/statistics"
+update_seconds = 30
+
+[network_lost]
+after_seconds = 120             # must be higher than update_seconds
+texts = ["Network lost", "Call Qetesh"]
+page_seconds = 3
+
+[pages]
+leaderboard_places = 3          # 0 to 100, 0: no leaderboard
+title_seconds = 1               # "1st Place:", "Last hour:", info_texts, ...
+value_seconds = 2               # names, points, boops
+clock_seconds = 5
+info_texts = ["Have a nice day!"]
+new_year_text = "HAPPY NEW YEAR!!!"
+new_year_seconds = 5
+
+[achievement]
+code = ""                       # empty: never shown
+min_pages = 50                  # shown after a random number of pages
+max_pages = 100

@@ -6,7 +6,7 @@ class Client:
 
     def __init__(self):
         self.display = True
-        self.worker = Worker("mqtt_worker.py")
+        self.worker = Worker("mqtt_worker")
 
     def get_display_state(self) -> bool:
         for line in self.worker.read_lines():
