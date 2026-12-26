@@ -96,7 +96,7 @@ const postData = async (data = {}) => {
 const updateCanvas = async () => {
     if (lastchange + 1 < Math.floor(Date.now() / 1000)) {
         await updatePixels();
-        await drawPixels(context);
+        await drawPixels();
     }
 };
 
@@ -204,7 +204,6 @@ const addCanvasListeners = async () => {
 
 const createControls = async () => {
     const modes = ['Draw', 'Dayclock', 'Text', 'Furvester'];
-    let mode = "dayclock";
 
     const controls = document.getElementById('controls');
     controls.style.position = 'fixed';
@@ -212,7 +211,6 @@ const createControls = async () => {
     // Create mode switcher
     let modediv = document.createElement('div');
     modediv.id = "modediv";
-    let intervalid = 0;
     controls.appendChild(modediv);
 
     // Create radio-buttons for mode switcher
@@ -223,9 +221,6 @@ const createControls = async () => {
         radio.type = 'radio';
         radio.addEventListener('input', async () => {
             await postData({"mode": radio.id});
-            mode = radio.id;
-            //if (mode === "dayclock") intervalid = setInterval(updateCanvas, 1000, context);
-            //else clearInterval(intervalid);
         });
         const label = document.createElement('label');
         label.htmlFor = radio.id;
@@ -267,7 +262,7 @@ const createControls = async () => {
     alignment.id = "alignment";
     alignment.addEventListener('input', async event => {
         await postData({"text": {"align": event.target.value}});
-        await updateCanvas(context);
+        await updateCanvas();
     })
     textdiv.appendChild(alignment);
     const alignments = ["left", "center", "right"];
@@ -282,7 +277,7 @@ const createControls = async () => {
     fontselect.id = "fontselect";
     fontselect.addEventListener('input', async event => {
         await postData({"text": {"font": event.target.value}});
-        await updateCanvas(context);
+        await updateCanvas();
     });
     textdiv.appendChild(fontselect);
 

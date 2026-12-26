@@ -9,11 +9,6 @@ body {
     position: relative;
 }
 
-table {
-    background-color: transparent;
-    padding: 0;
-}
-
 input[type='text'],
 input[type='number'],
 input {
