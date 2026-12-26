@@ -43,7 +43,7 @@ class FurvesterApi:
     def get_leaderboard(self) -> list[dict[str, Any]]:
         """Return [{"rank", "name", "points"}, ...], best first. API maximum: 100 entries."""
         response = self._get_json(self.leaderboard_url, {"page[size]": 100})
-        nicknames = {item["id"]: item["attributes"]["nickname"] for item in response.get("included", [])}
+        nicknames = {item["id"]: item.get("attributes", {}).get("nickname") for item in response.get("included", [])}
         return [
             {"rank": rank, "name": nicknames.get(player["id"]), "points": player["attributes"]["points"]}
             for rank, player in enumerate(response["data"], start=1)
